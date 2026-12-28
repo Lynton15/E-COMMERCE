@@ -1,4 +1,9 @@
 import { CATEGORIES } from '../../data/categories/index.js'
+import {
+  readStorage,
+  STORAGE_KEYS,
+  writeStorage,
+} from '../../utils/index.js'
 
 export function setupHeader(
   container,
@@ -9,6 +14,16 @@ export function setupHeader(
     throw new TypeError('A header container element is required')
   }
 
+  const recentSearches = readStorage(STORAGE_KEYS.recentSearches, [])
+  const suggestions = [
+    ...recentSearches,
+    'Wireless Earbuds',
+    'Travel Backpack',
+    'Coffee Maker',
+    'Trending',
+    'New Arrivals',
+    'Under ₹999',
+  ]
   container.innerHTML = `
     <header class="store-header">
       <a class="store-header__brand" href="#home">
@@ -30,12 +45,9 @@ export function setupHeader(
         <input name="query" type="search" list="search-suggestions" placeholder="Search E-Commerce" aria-label="Search products" />
         <button type="submit" aria-label="Search">Search</button>
         <datalist id="search-suggestions">
-          <option value="Wireless Earbuds">
-          <option value="Travel Backpack">
-          <option value="Coffee Maker">
-          <option value="Trending">
-          <option value="New Arrivals">
-          <option value="Under ₹999">
+          ${suggestions
+            .map((suggestion) => `<option value="${suggestion}">`)
+            .join('')}
         </datalist>
       </form>
       <nav class="store-header__nav" aria-label="Store">
@@ -63,8 +75,18 @@ export function setupHeader(
     (event) => {
       event.preventDefault()
       const data = new FormData(event.currentTarget)
+      const query = String(data.get('query') || '').trim()
+      if (query) {
+        const nextSearches = [
+          query,
+          ...readStorage(STORAGE_KEYS.recentSearches, []).filter(
+            (item) => item !== query,
+          ),
+        ].slice(0, 5)
+        writeStorage(STORAGE_KEYS.recentSearches, nextSearches)
+      }
       onSearch?.({
-        query: String(data.get('query') || '').trim(),
+        query,
         category: String(data.get('category') || ''),
       })
     },

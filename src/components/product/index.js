@@ -1,15 +1,8 @@
 import { renderCTA } from '../common/index.js'
 import heroImage from '../../assets/hero.png'
+import { PRODUCT_CARD_VARIANTS } from '../../config/productCards/index.js'
 
-export const PRODUCT_CARD_VARIANTS = Object.freeze({
-  default: { label: 'Featured', ctaType: 'add-to-cart', actionType: 'add' },
-  deal: { label: 'Deal', ctaType: 'grab-deal', actionType: 'add', priority: 'primary' },
-  premium: { label: 'Premium', ctaType: 'complete-look', actionType: 'details', priority: 'secondary' },
-  recommended: { label: 'Recommended', ctaType: 'add-to-cart', actionType: 'add' },
-  'recently-viewed': { label: 'Recently viewed', ctaType: 'view-similar', actionType: 'details', priority: 'secondary' },
-  reorder: { label: 'Reorder', ctaType: 'reorder', actionType: 'add' },
-  wishlist: { label: 'Wishlist offer', ctaType: 'add-to-cart', actionType: 'add' },
-})
+export { PRODUCT_CARD_VARIANTS }
 const formatPrice = (price) =>
   new Intl.NumberFormat('en-IN', {
     style: 'currency',
@@ -41,6 +34,16 @@ const PRODUCT_IMAGES = Object.freeze({
 
 export const getProductImage = (product) =>
   PRODUCT_IMAGES[product.id] || heroImage
+
+export const getProductGallery = (product) => {
+  const baseImage = getProductImage(product)
+  if (baseImage === heroImage) return [heroImage, heroImage, heroImage]
+  return [
+    baseImage,
+    `https://picsum.photos/id/${Number(product.id) + 20}/640/420`,
+    `https://picsum.photos/id/${Number(product.id) + 40}/640/420`,
+  ]
+}
 
 export function renderProductCard(
   product,

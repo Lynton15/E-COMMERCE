@@ -1,4 +1,13 @@
 import { escapeHtml } from '../../utils/index.js'
+import { FILTER_CONFIG } from '../../config/filters/index.js'
+
+const renderOptions = (field, currentValue) =>
+  FILTER_CONFIG[field].options
+    .map(
+      ({ value, label }) =>
+        `<option value="${value}"${String(currentValue) === value ? ' selected' : ''}>${label}</option>`,
+    )
+    .join('')
 
 export function setupFilters(
   container,
@@ -39,11 +48,12 @@ export function setupFilters(
       </label>
       <label><span>Brand</span><input name="brand" value="${escapeHtml(filters.brand || '')}" /></label>
       <label><span>Price up to</span><input name="maxPrice" type="number" min="0" value="${escapeHtml(filters.maxPrice || '')}" /></label>
-      <label><span>Rating</span><select name="rating"><option value="">Any rating</option>${[4,3,2].map((rating) => `<option value="${rating}"${String(filters.rating) === String(rating) ? ' selected' : ''}>${rating}+ stars</option>`).join('')}</select></label>
+      <label><span>${FILTER_CONFIG.rating.label}</span><select name="rating">${renderOptions('rating', filters.rating)}</select></label>
       <label><span>Size</span><input name="size" value="${escapeHtml(filters.size || '')}" /></label>
       <label><span>Color</span><input name="color" value="${escapeHtml(filters.color || '')}" /></label>
-      <label><span>Discount</span><select name="discount"><option value="">Any discount</option><option value="10"${filters.discount === '10' ? ' selected' : ''}>10% or more</option><option value="25"${filters.discount === '25' ? ' selected' : ''}>25% or more</option></select></label>
-      <label><span>Availability</span><select name="availability"><option value="">Any availability</option><option value="in-stock"${filters.availability === 'in-stock' ? ' selected' : ''}>In stock</option></select></label>
+      <label><span>${FILTER_CONFIG.discount.label}</span><select name="discount">${renderOptions('discount', filters.discount)}</select></label>
+      <label><span>${FILTER_CONFIG.availability.label}</span><select name="availability">${renderOptions('availability', filters.availability)}</select></label>
+      <label><span>${FILTER_CONFIG.sort.label}</span><select name="sort">${renderOptions('sort', filters.sort)}</select></label>
       <button type="button" data-filter-clear>Clear all</button>
       <button type="submit">Apply filters</button>
     </form>
@@ -92,6 +102,7 @@ export function setupFilters(
       color: form.elements.color.value,
       discount: form.elements.discount.value,
       availability: form.elements.availability.value,
+      sort: form.elements.sort.value,
     }),
   }
 }

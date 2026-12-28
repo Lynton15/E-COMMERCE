@@ -8,7 +8,12 @@ import {
 const THEME_STORAGE_KEY = 'e-commerce-theme'
 
 export function createThemeController(root = document.documentElement) {
-  let selectedTheme = localStorage.getItem(THEME_STORAGE_KEY)
+  let selectedTheme = null
+  try {
+    selectedTheme = localStorage.getItem(THEME_STORAGE_KEY)
+  } catch (error) {
+    console.warn('Theme preference could not be read', error)
+  }
   let currentProfile = 'default'
 
   return {
@@ -23,15 +28,25 @@ export function createThemeController(root = document.documentElement) {
     },
     setTheme(theme) {
       selectedTheme = getThemeName(theme)
-      localStorage.setItem(THEME_STORAGE_KEY, selectedTheme)
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, selectedTheme)
+      } catch (error) {
+        console.warn('Theme preference could not be saved', error)
+      }
       return applyTheme(selectedTheme, root)
     },
     getTheme() {
-      return selectedTheme || PROFILE_THEMES[currentProfile] || 'minimal'
+      return getThemeName(
+        selectedTheme || PROFILE_THEMES[currentProfile] || 'minimal',
+      )
     },
     clearSelection() {
       selectedTheme = null
-      localStorage.removeItem(THEME_STORAGE_KEY)
+      try {
+        localStorage.removeItem(THEME_STORAGE_KEY)
+      } catch (error) {
+        console.warn('Theme preference could not be cleared', error)
+      }
       return applyProfileTheme(currentProfile, root)
     },
   }

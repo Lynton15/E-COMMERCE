@@ -70,7 +70,7 @@ function Header({ store, onSearch }) {
   return h('div', { id: 'store-header', ref })
 }
 
-function Navigation({ profile, updateProfile, learnProfile }) {
+function Navigation({ profile, updateProfile, learnProfile, uiConfigStore }) {
   const ref = useRef(null)
   const apiRef = useRef(null)
 
@@ -80,8 +80,12 @@ function Navigation({ profile, updateProfile, learnProfile }) {
       profile,
       updateProfile,
       learnProfile,
+      uiConfigStore.getConfig().navigationShortcuts,
     )
-  }, [updateProfile, learnProfile])
+    return uiConfigStore.subscribe((config) =>
+      apiRef.current?.setShortcuts(config.navigationShortcuts),
+    )
+  }, [updateProfile, learnProfile, uiConfigStore])
 
   useEffect(() => {
     apiRef.current?.setProfile(profile)
@@ -93,6 +97,8 @@ function Navigation({ profile, updateProfile, learnProfile }) {
 function HomeRoute({ profile, learnProfile, handleProductAction }) {
   const ref = useRef(null)
   const apiRef = useRef(null)
+  const [searchParams] = useSearchParams()
+  const section = searchParams.get('section')
 
   useEffect(() => {
     apiRef.current = setupHome(
@@ -106,6 +112,16 @@ function HomeRoute({ profile, learnProfile, handleProductAction }) {
   useEffect(() => {
     apiRef.current?.render(profile)
   }, [profile])
+
+  useEffect(() => {
+    if (!section) return
+    window.requestAnimationFrame(() => {
+      document.getElementById(section)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      })
+    })
+  }, [section, profile])
 
   return h('div', { id: 'home-page', ref })
 }
@@ -133,7 +149,7 @@ function ProductsRoute({ pageMode, handleProductAction }) {
   return h('div', { ref })
 }
 
-function ProductDetailsRoute({ handleProductAction }) {
+function ProductDetailsRoute({ profile, handleProductAction }) {
   const ref = useRef(null)
   const { id } = useParams()
 
@@ -141,6 +157,7 @@ function ProductDetailsRoute({ handleProductAction }) {
     let active = true
     setupProductDetailsPage(ref.current, {
       productId: id,
+      profile,
       onAddToCart: (productId) =>
         handleProductAction('add', productId),
       onBuyNow: (productId) =>
@@ -152,7 +169,7 @@ function ProductDetailsRoute({ handleProductAction }) {
     return () => {
       active = false
     }
-  }, [id, handleProductAction])
+  }, [id, profile, handleProductAction])
 
   return h('div', { ref })
 }
@@ -169,6 +186,7 @@ function StorePageRoute({ store, userStore, uiConfigStore, themeController, prof
       setupCheckoutPage(ref.current, {
         store,
         userStore,
+        profile,
         onOrderPlaced: (order) => {
           notify(`Order ${order.id} placed.`)
           navigate(`/order-success/${order.id}`)
@@ -301,26 +319,46 @@ function App() {
       if (action === 'add') {
         store.addToCart(product)
         notify(`${product.name} added to cart.`)
+        return true
       }
       if (action === 'buy') {
         store.addToCart(product)
         window.location.hash = 'checkout'
+        return true
       }
       if (action === 'wishlist') {
         const saved = store.toggleWishlist(product)
         notify(saved ? `${product.name} saved.` : `${product.name} removed.`)
+        return saved
       }
       if (action === 'details') {
         window.location.hash = `product/${product.id}`
+        return true
       }
     } catch (error) {
       notify(error.message, true)
+      return false
     }
   }, [store, notify])
 
   useEffect(() => {
     themeController.apply(profile)
   }, [profile, themeController])
+
+  useEffect(() => {
+    const config = uiConfigStore.getConfig()
+    document.documentElement.dataset.layout = config.layout
+    document.documentElement.dataset.accessibility =
+      config.accessibility.highContrast ? 'high-contrast' : ''
+    document.documentElement.dataset.largeText =
+      config.accessibility.largeText ? 'large-text' : ''
+    document.documentElement.dataset.largerButtons =
+      config.accessibility.largerButtons ? 'larger-buttons' : ''
+    document.documentElement.style.setProperty(
+      '--motion',
+      config.accessibility.reducedMotion ? '0s' : '0.2s',
+    )
+  }, [uiConfigStore])
 
   const commonProps = {
     profile,
@@ -337,6 +375,7 @@ function App() {
       profile,
       updateProfile,
       learnProfile,
+      uiConfigStore,
     }),
     notice.message
       ? h('div', {
@@ -404,6 +443,7 @@ function App() {
         h(Route, {
           path: '/product/:id',
           element: h(ProductDetailsRoute, {
+            profile,
             handleProductAction,
           }),
         }),

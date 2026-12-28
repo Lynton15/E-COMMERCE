@@ -17,14 +17,22 @@ export const renderCartItem = (item) => `
         </div>
       </label>
       <button type="button" data-cart-remove="${item.id}">Remove</button>
+      <button type="button" data-cart-save="${item.id}">Save for later</button>
     </div>
   </article>
 `
 
-export const renderCartSummary = (total, itemCount) => `
+export const renderCartSummary = (
+  total,
+  itemCount,
+  { subtotal = total, discount = 0, shipping = 0 } = {},
+) => `
   <aside class="cart-summary">
     <h2>Order summary</h2>
     <p><span>Items</span><strong>${itemCount}</strong></p>
+    <p><span>Subtotal</span><strong>${formatCurrency(subtotal)}</strong></p>
+    ${discount ? `<p><span>Discount</span><strong>−${formatCurrency(discount)}</strong></p>` : ''}
+    <p><span>Shipping</span><strong>${shipping ? formatCurrency(shipping) : 'Free'}</strong></p>
     <p><span>Total</span><strong>${formatCurrency(total)}</strong></p>
     <a class="primary-button" href="#checkout">Continue to checkout</a>
   </aside>

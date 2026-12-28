@@ -1,5 +1,5 @@
 import { renderPageHeader } from '../../components/common/index.js'
-import { CUSTOMER_PROFILES } from '../../components/navigation/index.js'
+import { getExperienceProfile } from '../../config/personalization/index.js'
 import { escapeHtml } from '../../utils/index.js'
 
 export function setupProfilePage(
@@ -7,14 +7,7 @@ export function setupProfilePage(
   { userStore, profile, onUpdate } = {},
 ) {
   const user = userStore.getUser()
-  const dashboardSections = {
-    'deal-hunter': ['Deals', 'Wishlist', 'Rewards', 'Recommendations'],
-    premium: ['Membership', 'Exclusive Products', 'Early Access', 'Rewards', 'Orders'],
-    'frequent-shopper': ['Orders', 'Reorder', 'Wishlist', 'Rewards', 'Recommendations'],
-    explorer: ['Explore Categories', 'Discover Products', 'Trending', 'New Arrivals'],
-    accessibility: ['Complete Profile', 'Explore Categories', 'Discover Products'],
-    default: ['Complete Profile', 'Explore Categories', 'Discover Products'],
-  }
+  const experience = getExperienceProfile(profile)
   container.innerHTML = `
     ${renderPageHeader('Your account', 'Manage your personal and delivery details.')}
     <div class="profile-layout">
@@ -24,13 +17,13 @@ export function setupProfilePage(
         <p data-profile-email>${escapeHtml(user.email || 'Email not added')}</p>
         <p data-profile-phone>${escapeHtml(user.phone || 'Phone not added')}</p>
         <p data-profile-address>${escapeHtml(user.address || 'Address not added')}</p>
-        <p><strong>Shopping experience:</strong> ${escapeHtml(CUSTOMER_PROFILES[profile]?.label || 'Default')}</p>
+        <p><strong>Shopping experience:</strong> ${escapeHtml(experience.label)}</p>
         <button class="secondary-button" type="button" data-profile-edit>Edit account details</button>
       </section>
       <section class="profile-dashboard">
         <h2>Your dashboard</h2>
         <div class="profile-dashboard__grid">
-          ${(dashboardSections[profile] || dashboardSections.default)
+          ${experience.dashboard
             .map((item) => `<a href="#products">${escapeHtml(item)}<span aria-hidden="true">→</span></a>`)
             .join('')}
         </div>

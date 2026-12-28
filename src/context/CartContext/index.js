@@ -5,10 +5,16 @@ import {
   writeStorage,
 } from '../../utils/index.js'
 
+const readArray = (key) => {
+  const value = readStorage(key, [])
+  return Array.isArray(value) ? value : []
+}
+
 const createInitialState = () => ({
-  cart: readStorage(STORAGE_KEYS.cart, []),
-  wishlist: readStorage(STORAGE_KEYS.wishlist, []),
-  orders: readStorage(STORAGE_KEYS.orders, []),
+  cart: readArray(STORAGE_KEYS.cart),
+  wishlist: readArray(STORAGE_KEYS.wishlist),
+  orders: readArray(STORAGE_KEYS.orders),
+  savedForLater: readArray(STORAGE_KEYS.savedForLater),
 })
 
 export function createCommerceStore() {
@@ -19,6 +25,7 @@ export function createCommerceStore() {
     writeStorage(STORAGE_KEYS.cart, state.cart)
     writeStorage(STORAGE_KEYS.wishlist, state.wishlist)
     writeStorage(STORAGE_KEYS.orders, state.orders)
+    writeStorage(STORAGE_KEYS.savedForLater, state.savedForLater)
   }
 
   const notify = () => {
@@ -46,14 +53,15 @@ export function createCommerceStore() {
         0,
       ),
     addToCart(product) {
+      const quantity = Math.max(1, Number(product.quantity) || 1)
       const existingItem = state.cart.find((item) => item.id === product.id)
       const cart = existingItem
         ? state.cart.map((item) =>
             item.id === product.id
-              ? { ...item, quantity: item.quantity + 1 }
+              ? { ...item, quantity: item.quantity + quantity }
               : item,
           )
-        : [...state.cart, { ...product, quantity: 1 }]
+        : [...state.cart, { ...product, quantity }]
       updateCart(cart)
     },
     updateQuantity(productId, quantity) {
@@ -70,6 +78,36 @@ export function createCommerceStore() {
     },
     removeFromCart(productId) {
       updateCart(state.cart.filter((item) => item.id !== productId))
+    },
+    saveForLater(productId) {
+      const item = state.cart.find((cartItem) => cartItem.id === productId)
+      if (!item) return false
+      state = {
+        ...state,
+        cart: state.cart.filter((cartItem) => cartItem.id !== productId),
+        savedForLater: [
+          ...state.savedForLater.filter(
+            (savedItem) => savedItem.id !== productId,
+          ),
+          item,
+        ],
+      }
+      notify()
+      return true
+    },
+    moveSavedToCart(productId) {
+      const item = state.savedForLater.find(
+        (savedItem) => savedItem.id === productId,
+      )
+      if (!item) return false
+      state = {
+        ...state,
+        savedForLater: state.savedForLater.filter(
+          (savedItem) => savedItem.id !== productId,
+        ),
+      }
+      this.addToCart(item)
+      return true
     },
     toggleWishlist(product) {
       const isSaved = state.wishlist.some((item) => item.id === product.id)

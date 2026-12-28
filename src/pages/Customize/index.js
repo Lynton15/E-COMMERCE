@@ -54,6 +54,46 @@ export function setupCustomizePage(
 
   const form = container.querySelector('form')
 
+  const applyCustomization = (updates = {}) => {
+    const nextConfig = uiConfigStore.updateConfig({
+      layout: updates.layout || form.elements.layout.value,
+      accessibility: {
+        highContrast: Boolean(
+          Object.hasOwn(updates, 'highContrast')
+            ? updates.highContrast
+            : form.elements.highContrast.checked,
+        ),
+        largeText: Boolean(
+          Object.hasOwn(updates, 'largeText')
+            ? updates.largeText
+            : form.elements.largeText.checked,
+        ),
+        reducedMotion: Boolean(
+          Object.hasOwn(updates, 'reducedMotion')
+            ? updates.reducedMotion
+            : form.elements.reducedMotion.checked,
+        ),
+        largerButtons: Boolean(
+          Object.hasOwn(updates, 'largerButtons')
+            ? updates.largerButtons
+            : form.elements.largerButtons.checked,
+        ),
+      },
+    })
+    const accessibility = nextConfig.accessibility
+    document.documentElement.dataset.layout = nextConfig.layout
+    document.documentElement.dataset.accessibility =
+      accessibility.highContrast ? 'high-contrast' : ''
+    document.documentElement.dataset.largeText =
+      accessibility.largeText ? 'large-text' : ''
+    document.documentElement.dataset.largerButtons =
+      accessibility.largerButtons ? 'larger-buttons' : ''
+    document.documentElement.style.setProperty(
+      '--motion',
+      accessibility.reducedMotion ? '0s' : '0.2s',
+    )
+  }
+
   form.elements.profile.addEventListener('change', (event) => {
     onProfileChange?.(event.target.value)
     const status = document.createElement('p')
@@ -72,6 +112,25 @@ export function setupCustomizePage(
     form.append(status)
   })
 
+  form.elements.layout.addEventListener('change', (event) =>
+    applyCustomization({ layout: event.target.value }),
+  )
+  form.elements.navigationShortcuts.addEventListener('change', (event) =>
+    uiConfigStore.updateConfig({
+      navigationShortcuts: event.target.value,
+    }),
+  )
+  ;[
+    'highContrast',
+    'largeText',
+    'reducedMotion',
+    'largerButtons',
+  ].forEach((name) => {
+    form.elements[name].addEventListener('change', (event) =>
+      applyCustomization({ [name]: event.target.checked }),
+    )
+  })
+
   form.addEventListener('submit', (event) => {
     event.preventDefault()
     const data = Object.fromEntries(new FormData(event.currentTarget))
@@ -86,9 +145,7 @@ export function setupCustomizePage(
         largerButtons: Boolean(data.largerButtons),
       },
     })
-    document.documentElement.dataset.layout = data.layout
-    document.documentElement.dataset.accessibility = data.highContrast ? 'high-contrast' : ''
-    document.documentElement.style.setProperty('--motion', data.reducedMotion ? '0s' : '')
+    applyCustomization()
     const status = document.createElement('p')
     status.className = 'form-status'
     status.setAttribute('role', 'status')

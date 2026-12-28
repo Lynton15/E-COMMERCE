@@ -5,6 +5,8 @@ export const STORAGE_KEYS = Object.freeze({
   cart: 'e-commerce-cart',
   wishlist: 'e-commerce-wishlist',
   orders: 'e-commerce-orders',
+  savedForLater: 'e-commerce-saved-for-later',
+  recentSearches: 'e-commerce-recent-searches',
   user: 'e-commerce-user',
   uiConfig: 'e-commerce-ui-config',
 })
@@ -25,13 +27,13 @@ export const formatCurrency = (value) =>
   }).format(Number(value) || 0)
 
 export const readStorage = (key, fallback) => {
-  const value = localStorage.getItem(key)
-  if (!value) return fallback
-
   try {
+    const value = localStorage.getItem(key)
+    if (!value) return fallback
     return JSON.parse(value)
   } catch (error) {
-    throw new TypeError(`Invalid saved data for ${key}`, { cause: error })
+    console.warn(`Ignoring invalid saved data for ${key}`, error)
+    return fallback
   }
 }
 
@@ -99,11 +101,12 @@ const filterLocalProducts = ({
   color = '',
   discount = '',
   availability = '',
+  sort = '',
 } = {}) => {
   const normalizedQuery = query.trim().toLowerCase()
   const normalizedCategory = category.trim().toLowerCase()
 
-  return PRODUCTS.filter((product) => {
+  const filtered = PRODUCTS.filter((product) => {
     const matchesQuery =
       !normalizedQuery ||
       `${product.name} ${product.category}`
@@ -153,6 +156,24 @@ const filterLocalProducts = ({
       matchesAvailability
     )
   })
+
+  if (sort === 'price-low') {
+    return filtered.sort((left, right) => left.price - right.price)
+  }
+  if (sort === 'price-high') {
+    return filtered.sort((left, right) => right.price - left.price)
+  }
+  if (sort === 'rating') {
+    return filtered.sort((left, right) => right.rating - left.rating)
+  }
+  if (sort === 'discount') {
+    const discount = (product) =>
+      product.previousPrice
+        ? (product.previousPrice - product.price) / product.previousPrice
+        : 0
+    return filtered.sort((left, right) => discount(right) - discount(left))
+  }
+  return filtered
 }
 
 export function fetchProducts(options = {}) {

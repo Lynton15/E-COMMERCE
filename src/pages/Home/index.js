@@ -5,7 +5,7 @@ import {
   renderProductCard,
 } from '../../components/product/index.js'
 import { getHomepageConfig } from '../../config/homepage/index.js'
-import { CATEGORIES } from '../../data/categories/index.js'
+import { getExperienceProfile } from '../../config/personalization/index.js'
 import { PRODUCTS } from '../../data/products/index.js'
 
 const SECTION_PRESENTATION = {
@@ -40,13 +40,16 @@ const getSectionProducts = (sectionId) => {
   return productSets[sectionId] || PRODUCTS.slice(0, 3)
 }
 
-const renderQuickCategories = () => `
+const renderQuickCategories = (profile) => `
   <section class="home-section quick-categories" aria-labelledby="quick-categories-title">
     <div class="section-heading">
       <h2 id="quick-categories-title">Quick categories</h2>
       <p>Jump directly to the things you browse most.</p>
     </div>
-    ${renderCategoryGrid(CATEGORIES)}
+    ${renderCategoryGrid(getExperienceProfile(profile).categories, {
+      layout: profile === 'explorer' ? 'image-scroll' : 'grid',
+      cardSize: profile === 'explorer' ? 'large' : 'medium',
+    })}
   </section>
 `
 
@@ -63,7 +66,7 @@ const renderQuickActions = (actions) => `
   </section>
 `
 
-const renderProductSection = (sectionId, config) => {
+const renderProductSection = (sectionId, config, profile) => {
   const presentation = SECTION_PRESENTATION[sectionId]
   if (!presentation) return ''
   const products = getSectionProducts(sectionId)
@@ -77,7 +80,12 @@ const renderProductSection = (sectionId, config) => {
       <div class="product-grid">
         ${products
           .map((product) =>
-            renderProductCard(product, presentation.variant),
+            renderProductCard(
+              product,
+              presentation.variant === 'recommended'
+                ? getExperienceProfile(profile).cardVariant
+                : presentation.variant,
+            ),
           )
           .join('')}
       </div>
@@ -85,7 +93,7 @@ const renderProductSection = (sectionId, config) => {
   `
 }
 
-const renderSection = (sectionId, config) => {
+const renderSection = (sectionId, config, profile) => {
   if (sectionId === 'hero') {
     return renderHero(config.hero, heroImage, config.heroOverrides)
   }
@@ -93,9 +101,9 @@ const renderSection = (sectionId, config) => {
     return renderQuickActions(config.quickActions)
   }
   if (sectionId === 'quick-categories') {
-    return renderQuickCategories()
+    return renderQuickCategories(profile)
   }
-  return renderProductSection(sectionId, config)
+  return renderProductSection(sectionId, config, profile)
 }
 
 export function setupHome(
@@ -110,7 +118,7 @@ export function setupHome(
 
   let countdownTimer
 
-  container.addEventListener('click', (event) => {
+  container.addEventListener('click', async (event) => {
     const link = event.target.closest('a[href]')
     if (link) {
       onBehavior?.({
@@ -128,7 +136,16 @@ export function setupHome(
     const product = PRODUCTS.find(
       (item) => item.id === Number(card.dataset.productId),
     )
-    if (product) onAction?.(action, product)
+    if (product) {
+      const result = await onAction?.(action, product)
+      if (action === 'add' && result) {
+        card.classList.remove('is-added')
+        window.requestAnimationFrame(() => card.classList.add('is-added'))
+      }
+      if (action === 'wishlist') {
+        card.classList.toggle('is-wishlist', Boolean(result))
+      }
+    }
   })
 
   const render = (profile) => {
@@ -136,7 +153,7 @@ export function setupHome(
     const config = getHomepageConfig(profile)
     container.dataset.profile = profile
     container.innerHTML = config.sections
-      .map((sectionId) => renderSection(sectionId, config))
+      .map((sectionId) => renderSection(sectionId, config, profile))
       .join('')
     countdownTimer = startHeroCountdown(container)
   }

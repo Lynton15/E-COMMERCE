@@ -16,9 +16,12 @@ const DEFAULT_USER = {
 
 export function createUserStore() {
   const savedUser = readStorage(STORAGE_KEYS.user, {})
-  const savedValues = Object.fromEntries(
-    Object.entries(savedUser).filter(([, value]) => value),
-  )
+  const savedValues =
+    savedUser && typeof savedUser === 'object' && !Array.isArray(savedUser)
+      ? Object.fromEntries(
+          Object.entries(savedUser).filter(([, value]) => value),
+        )
+      : {}
   let state = { ...DEFAULT_USER, ...savedValues }
   const listeners = new Set()
 
