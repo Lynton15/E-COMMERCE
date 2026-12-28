@@ -1,0 +1,191 @@
+import { PRODUCTS } from '../data/products/index.js'
+
+export const STORAGE_KEYS = Object.freeze({
+  apiBaseUrl: 'e-commerce-api-base-url',
+  cart: 'e-commerce-cart',
+  wishlist: 'e-commerce-wishlist',
+  orders: 'e-commerce-orders',
+  user: 'e-commerce-user',
+  uiConfig: 'e-commerce-ui-config',
+})
+
+export const escapeHtml = (value) =>
+  String(value)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#039;')
+
+export const formatCurrency = (value) =>
+  new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  }).format(Number(value) || 0)
+
+export const readStorage = (key, fallback) => {
+  const value = localStorage.getItem(key)
+  if (!value) return fallback
+
+  try {
+    return JSON.parse(value)
+  } catch (error) {
+    throw new TypeError(`Invalid saved data for ${key}`, { cause: error })
+  }
+}
+
+export const writeStorage = (key, value) =>
+  localStorage.setItem(key, JSON.stringify(value))
+
+export const getApiBaseUrl = () =>
+  localStorage.getItem(STORAGE_KEYS.apiBaseUrl)?.replace(/\/$/, '') ||
+  import.meta.env?.VITE_API_BASE_URL?.replace(/\/$/, '') ||
+  ''
+
+export const setApiBaseUrl = (value) => {
+  const normalizedValue = String(value || '').trim().replace(/\/$/, '')
+  if (normalizedValue) {
+    localStorage.setItem(STORAGE_KEYS.apiBaseUrl, normalizedValue)
+  } else {
+    localStorage.removeItem(STORAGE_KEYS.apiBaseUrl)
+  }
+  return normalizedValue
+}
+
+export async function apiRequest(
+  path,
+  { method = 'GET', body, headers } = {},
+  fallback,
+) {
+  const baseUrl = getApiBaseUrl()
+  if (!baseUrl) {
+    if (typeof fallback !== 'function') {
+      throw new Error(`No API base URL configured for ${path}`)
+    }
+    return fallback()
+  }
+
+  let response
+  try {
+    response = await fetch(`${baseUrl}${path}`, {
+      method,
+      headers: {
+        Accept: 'application/json',
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...headers,
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    })
+  } catch (error) {
+    throw new Error(`API request failed for ${path}`, { cause: error })
+  }
+
+  if (!response.ok) {
+    throw new Error(`API request failed for ${path}: ${response.status}`)
+  }
+
+  if (response.status === 204) return null
+  return response.json()
+}
+
+const filterLocalProducts = ({
+  query = '',
+  category = '',
+  maxPrice = '',
+  brand = '',
+  rating = '',
+  size = '',
+  color = '',
+  discount = '',
+  availability = '',
+} = {}) => {
+  const normalizedQuery = query.trim().toLowerCase()
+  const normalizedCategory = category.trim().toLowerCase()
+
+  return PRODUCTS.filter((product) => {
+    const matchesQuery =
+      !normalizedQuery ||
+      `${product.name} ${product.category}`
+        .toLowerCase()
+        .includes(normalizedQuery)
+    const matchesCategory =
+      !normalizedCategory ||
+      product.category.toLowerCase() === normalizedCategory
+    const matchesPrice =
+      !maxPrice || product.price <= Number(maxPrice)
+    const matchesBrand =
+      !brand ||
+      (product.brand || product.category)
+        .toLowerCase()
+        .includes(brand.toLowerCase())
+    const matchesRating =
+      !rating || (product.rating || 4) >= Number(rating)
+    const matchesSize =
+      !size ||
+      (product.size || 'Standard').toLowerCase().includes(size.toLowerCase())
+    const matchesColor =
+      !color ||
+      (product.color || 'Original').toLowerCase().includes(color.toLowerCase())
+    const matchesDiscount =
+      !discount ||
+      (product.previousPrice
+        ? Math.round(
+            ((product.previousPrice - product.price) /
+              product.previousPrice) *
+              100,
+          )
+        : 0) >= Number(discount)
+    const matchesAvailability =
+      !availability ||
+      availability !== 'in-stock' ||
+      product.available !== false
+
+    return (
+      matchesQuery &&
+      matchesCategory &&
+      matchesPrice &&
+      matchesBrand &&
+      matchesRating &&
+      matchesSize &&
+      matchesColor &&
+      matchesDiscount &&
+      matchesAvailability
+    )
+  })
+}
+
+export function fetchProducts(options = {}) {
+  return apiRequest(
+    `/products?${new URLSearchParams(options).toString()}`,
+    {},
+    () => filterLocalProducts(options),
+  )
+}
+
+export function fetchProduct(productId) {
+  return apiRequest(`/products/${productId}`, {}, () => {
+    const product = PRODUCTS.find(
+      (item) => String(item.id) === String(productId),
+    )
+    if (!product) throw new Error(`Product ${productId} was not found`)
+    return product
+  })
+}
+
+export function createOrderApi(order) {
+  return apiRequest('/orders', { method: 'POST', body: order }, () => ({
+    ...order,
+    id: `ORD-${Date.now()}`,
+    status: 'Confirmed',
+    createdAt: new Date().toISOString(),
+  }))
+}
+
+export function fetchOrdersApi() {
+  return apiRequest('/orders', {}, () => readStorage(STORAGE_KEYS.orders, []))
+}
+
+export function updateUserApi(user) {
+  return apiRequest('/users/me', { method: 'PUT', body: user }, () => user)
+}
