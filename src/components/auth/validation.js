@@ -20,6 +20,9 @@ export const validateSignup = (values) => {
   if (values.phone && !/^[+()\d\s-]{7,15}$/.test(values.phone)) {
     errors.phone = 'Enter a valid phone number.'
   }
+  if (values.gender && !['female', 'male', 'neutral'].includes(values.gender)) {
+    errors.gender = 'Select a valid gender preference.'
+  }
   if (values.age && (!Number.isInteger(Number(values.age)) || Number(values.age) <= 0)) {
     errors.age = 'Enter a valid positive age.'
   }

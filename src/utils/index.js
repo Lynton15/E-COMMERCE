@@ -104,11 +104,18 @@ const filterLocalProducts = ({
   discount = '',
   availability = '',
   sort = '',
+  audience = 'neutral',
 } = {}) => {
   const normalizedQuery = query.trim().toLowerCase()
   const normalizedCategory = category.trim().toLowerCase()
 
   const filtered = PRODUCTS.filter((product) => {
+    const productAudience = product.audience || 'unisex'
+    const matchesAudience =
+      productAudience === 'unisex' ||
+      (audience === 'female' && productAudience === 'female') ||
+      (audience === 'male' && productAudience === 'male') ||
+      (audience === 'neutral' && productAudience === 'unisex')
     const matchesQuery =
       !normalizedQuery ||
       `${product.name} ${product.category}`
@@ -147,6 +154,7 @@ const filterLocalProducts = ({
       product.available !== false
 
     return (
+      matchesAudience &&
       matchesQuery &&
       matchesCategory &&
       matchesPrice &&
@@ -186,12 +194,17 @@ export function fetchProducts(options = {}) {
   )
 }
 
-export function fetchProduct(productId) {
-  return apiRequest(`/products/${productId}`, {}, () => {
+export function fetchProduct(productId, audience = 'neutral') {
+  return apiRequest(`/products/${productId}?audience=${audience}`, {}, () => {
     const product = PRODUCTS.find(
       (item) => String(item.id) === String(productId),
     )
     if (!product) throw new Error(`Product ${productId} was not found`)
+    const productAudience = product.audience || 'unisex'
+    if (
+      productAudience !== 'unisex' &&
+      productAudience !== audience
+    ) throw new Error(`Product ${productId} is not available in this experience`)
     return product
   })
 }

@@ -68,6 +68,18 @@ npm run preview
 
 ## New light/dark and personalised experience enhancements
 
+## Gender-based shopping experiences
+
+The signed-in account's gender preference now determines a separate shopping catalogue and homepage experience. Supported values are Female, Male and Prefer not to say. The preference is saved with each mock account in `e-commerce-auth-users`, restored from `e-commerce-auth-session` after login or refresh, and remains separate from the existing behavioural Demo experience profiles.
+
+`src/config/genderExperience/index.js` centralizes female, male and neutral experience configuration. Each configuration defines category ordering, navigation options, recommended categories, featured collections, shopping shortcuts, hero copy and promotional text. Existing behavioural profiles such as Deal Hunter, Premium, Explorer and Frequent Shopper continue to control layout, presentation and checkout behavior.
+
+Female accounts receive the complete women's storefront, including women's fashion, dresses, tops, jeans, skirts, ethnic wear, footwear, handbags, beauty, makeup, skincare, jewellery, accessories and activewear. Male accounts receive men's fashion, shirts, T-shirts, trousers, footwear, watches, grooming, accessories, activewear and lifestyle electronics. Prefer not to say uses the neutral unisex catalogue.
+
+Every product now has an explicit `audience` field: `female`, `male` or `unisex`. Search, category filters, product listings, recommendations and product details use the active gender experience. Unisex products appear in both female and male experiences. Existing products remain available and are marked `unisex`.
+
+The existing Demo experience selector remains independent. Changing it does not overwrite the account's gender preference. The gender experience updates immediately after registration/login and is restored after refresh. Cart, wishlist, orders and saved items are stored per account email so switching accounts does not expose another account's shopping data.
+
 The application now includes a global light/dark theme switcher in the second navbar and a fixed bottom-left switcher on the shared authentication page. Both switches use the same central `createThemeController` state. Light mode uses the existing minimal palette; dark mode uses the existing charcoal palette. The selected mode is saved in `localStorage` under `e-commerce-theme` and restored on refresh.
 
 Theme changes use the View Transition API when available, with a circular clip-path reveal from the exact clicked button position. The reveal covers the viewport and respects `prefers-reduced-motion`. Browsers without View Transition API receive a short opacity transition fallback.

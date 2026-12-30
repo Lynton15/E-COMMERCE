@@ -38,6 +38,7 @@ export async function setupProductsPage(
     filters = {},
     onAddToCart,
     onWishlist,
+    genderExperience = 'neutral',
     isActive = () => true,
     pageMode,
   } = {},
@@ -86,6 +87,7 @@ export async function setupProductsPage(
       query,
       category,
       ...filters,
+      audience: genderExperience,
     })
     if (!isActive()) return
     const products = discoveryPage?.productIds

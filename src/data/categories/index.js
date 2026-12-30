@@ -18,6 +18,19 @@ export const CATEGORIES = Object.freeze([
   'Skincare',
   'Beauty Accessories',
   'Fashion Accessories',
+  "Women's Fashion",
+  'Tops and Shirts',
+  'Jeans and Bottoms',
+  'Beauty and Personal Care',
+  'Jewellery and Accessories',
+  'Activewear',
+  "Men's Fashion",
+  'Shirts',
+  'T-Shirts',
+  'Trousers and Jeans',
+  'Watches',
+  'Grooming',
+  'Electronics and Lifestyle',
 ])
 
 export const PROFILE_CATEGORY_ORDER = Object.freeze({

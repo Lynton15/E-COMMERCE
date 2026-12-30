@@ -2,8 +2,8 @@ import { renderProductCard } from '../../components/product/index.js'
 import { PRODUCTS } from '../../data/products/index.js'
 import { escapeHtml } from '../../utils/index.js'
 
-const womenProducts = PRODUCTS.filter((product) => product.id >= 13)
-const categories = ['Dresses','Tops','Jeans','Skirts','Ethnic Wear','Footwear','Handbags','Makeup','Skincare','Beauty Accessories','Fashion Accessories']
+const womenProducts = PRODUCTS.filter((product) => product.audience === 'female')
+const categories = ["Women's Fashion",'Dresses','Tops and Shirts','Jeans and Bottoms','Skirts','Ethnic Wear','Footwear','Handbags','Makeup','Skincare','Beauty and Personal Care','Jewellery and Accessories','Activewear']
 
 export function setupWomenPage(container, { onAddToCart, onWishlist, isActive = () => true } = {}) {
   container.innerHTML = `

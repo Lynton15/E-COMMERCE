@@ -19,13 +19,15 @@ const createInitialState = () => ({
 
 export function createCommerceStore() {
   let state = createInitialState()
+  let activeAccount = null
   const listeners = new Set()
 
   const persist = () => {
-    writeStorage(STORAGE_KEYS.cart, state.cart)
-    writeStorage(STORAGE_KEYS.wishlist, state.wishlist)
-    writeStorage(STORAGE_KEYS.orders, state.orders)
-    writeStorage(STORAGE_KEYS.savedForLater, state.savedForLater)
+    const suffix = activeAccount ? `:${activeAccount}` : ''
+    writeStorage(`${STORAGE_KEYS.cart}${suffix}`, state.cart)
+    writeStorage(`${STORAGE_KEYS.wishlist}${suffix}`, state.wishlist)
+    writeStorage(`${STORAGE_KEYS.orders}${suffix}`, state.orders)
+    writeStorage(`${STORAGE_KEYS.savedForLater}${suffix}`, state.savedForLater)
   }
 
   const notify = () => {
@@ -39,6 +41,17 @@ export function createCommerceStore() {
   }
 
   return {
+    setAccount(email) {
+      activeAccount = email ? String(email).trim().toLowerCase() : null
+      const suffix = activeAccount ? `:${activeAccount}` : ''
+      state = {
+        cart: readArray(`${STORAGE_KEYS.cart}${suffix}`),
+        wishlist: readArray(`${STORAGE_KEYS.wishlist}${suffix}`),
+        orders: readArray(`${STORAGE_KEYS.orders}${suffix}`),
+        savedForLater: readArray(`${STORAGE_KEYS.savedForLater}${suffix}`),
+      }
+      listeners.forEach((listener) => listener(state))
+    },
     subscribe(listener) {
       listeners.add(listener)
       listener(state)

@@ -4,6 +4,7 @@ import {
   getExperienceProfile,
 } from '../../config/personalization/index.js'
 import { NAVIGATION_ICONS } from '../../config/navigation/index.js'
+import { getGenderExperience } from '../../config/genderExperience/index.js'
 
 const PROFILE_STORAGE_KEY = 'e-commerce-customer-profile'
 const VISIT_STORAGE_KEY = 'e-commerce-has-visited'
@@ -169,7 +170,7 @@ export function setupDynamicNavigation(
   onBehavior,
   initialShortcuts = '',
   themeController,
-  womenEligible = false,
+  genderExperience = 'neutral',
 ) {
   if (!(container instanceof HTMLElement)) {
     throw new TypeError('A navigation container element is required')
@@ -272,14 +273,14 @@ export function setupDynamicNavigation(
         return listItem
       }),
     )
-    if (womenEligible) {
+    getGenderExperience(genderExperience).navigation.forEach((itemConfig) => {
       const item = document.createElement('li')
       const link = document.createElement('a')
-      link.href = '#women'
-      link.innerHTML = `${renderIcon('wishlist')}<span>Women</span>`
+      link.href = itemConfig.href
+      link.innerHTML = `${renderIcon(itemConfig.icon)}<span>${itemConfig.label}</span>`
       item.append(link)
       menu.append(item)
-    }
+    })
     bottomNavigation.replaceChildren(
       ...orderedNavigation.slice(0, 5).map((item) => {
         const link = document.createElement('a')
@@ -288,12 +289,12 @@ export function setupDynamicNavigation(
         return link
       }),
     )
-    if (womenEligible) {
+    getGenderExperience(genderExperience).navigation.slice(0, 2).forEach((itemConfig) => {
       const link = document.createElement('a')
-      link.href = '#women'
-      link.innerHTML = `${renderIcon('wishlist')}<span>Women</span>`
+      link.href = itemConfig.href
+      link.innerHTML = `${renderIcon(itemConfig.icon)}<span>${itemConfig.label}</span>`
       bottomNavigation.append(link)
-    }
+    })
   }
 
   menu.addEventListener('click', (event) => {

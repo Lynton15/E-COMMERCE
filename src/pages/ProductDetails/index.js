@@ -25,13 +25,14 @@ export async function setupProductDetailsPage(
     onAddToCart,
     onWishlist,
     onBuyNow,
+    genderExperience = 'neutral',
     isActive = () => true,
   } = {},
 ) {
   container.innerHTML = renderLoadingState('Loading product...')
 
   try {
-    const product = await fetchProduct(productId)
+    const product = await fetchProduct(productId, genderExperience)
     if (!isActive()) return
     const experience = getExperienceProfile(profile)
     const gallery = getProductGallery(product)

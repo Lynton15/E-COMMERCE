@@ -39,6 +39,7 @@ import { setupCustomizePage } from './pages/Customize/index.js'
 import { setupWomenPage } from './pages/Women/index.js'
 import { AuthExperience } from './components/auth/index.js'
 import { fetchProduct } from './utils/index.js'
+import { getGenderExperience } from './config/genderExperience/index.js'
 
 const h = React.createElement
 
@@ -72,7 +73,7 @@ function Header({ store, onSearch }) {
   return h('div', { id: 'store-header', ref })
 }
 
-function Navigation({ profile, updateProfile, learnProfile, uiConfigStore, themeController, womenEligible }) {
+function Navigation({ profile, updateProfile, learnProfile, uiConfigStore, themeController, genderExperience }) {
   const ref = useRef(null)
   const apiRef = useRef(null)
 
@@ -84,12 +85,12 @@ function Navigation({ profile, updateProfile, learnProfile, uiConfigStore, theme
       learnProfile,
       uiConfigStore.getConfig().navigationShortcuts,
       themeController,
-      womenEligible,
+      genderExperience,
     )
     return uiConfigStore.subscribe((config) =>
       apiRef.current?.setShortcuts(config.navigationShortcuts),
     )
-  }, [updateProfile, learnProfile, uiConfigStore, themeController, womenEligible])
+  }, [updateProfile, learnProfile, uiConfigStore, themeController, genderExperience])
 
   useEffect(() => {
     apiRef.current?.setProfile(profile)
@@ -98,7 +99,7 @@ function Navigation({ profile, updateProfile, learnProfile, uiConfigStore, theme
   return h('div', { id: 'dynamic-navigation', ref })
 }
 
-function HomeRoute({ profile, learnProfile, handleProductAction }) {
+function HomeRoute({ profile, learnProfile, handleProductAction, genderExperience }) {
   const ref = useRef(null)
   const apiRef = useRef(null)
   const [searchParams] = useSearchParams()
@@ -110,8 +111,9 @@ function HomeRoute({ profile, learnProfile, handleProductAction }) {
       profile,
       learnProfile,
       handleProductAction,
+      genderExperience,
     )
-  }, [learnProfile, handleProductAction])
+  }, [learnProfile, handleProductAction, genderExperience])
 
   useEffect(() => {
     apiRef.current?.render(profile)
@@ -149,7 +151,7 @@ function WomenRoute({ handleProductAction, eligible }) {
   return h('div', { ref })
 }
 
-function ProductsRoute({ pageMode, handleProductAction }) {
+function ProductsRoute({ pageMode, handleProductAction, genderExperience }) {
   const ref = useRef(null)
   const [searchParams] = useSearchParams()
 
@@ -160,6 +162,7 @@ function ProductsRoute({ pageMode, handleProductAction }) {
       category: searchParams.get('category') || '',
       filters: Object.fromEntries(searchParams),
       pageMode,
+      genderExperience,
       onAddToCart: (id) => handleProductAction('add', id),
       onWishlist: (id) => handleProductAction('wishlist', id),
       isActive: () => active,
@@ -167,12 +170,12 @@ function ProductsRoute({ pageMode, handleProductAction }) {
     return () => {
       active = false
     }
-  }, [searchParams, pageMode, handleProductAction])
+  }, [searchParams, pageMode, handleProductAction, genderExperience])
 
   return h('div', { ref })
 }
 
-function ProductDetailsRoute({ profile, handleProductAction }) {
+function ProductDetailsRoute({ profile, handleProductAction, genderExperience }) {
   const ref = useRef(null)
   const { id } = useParams()
 
@@ -181,6 +184,7 @@ function ProductDetailsRoute({ profile, handleProductAction }) {
     setupProductDetailsPage(ref.current, {
       productId: id,
       profile,
+      genderExperience,
       onAddToCart: (productId) =>
         handleProductAction('add', productId),
       onBuyNow: (productId) =>
@@ -192,7 +196,7 @@ function ProductDetailsRoute({ profile, handleProductAction }) {
     return () => {
       active = false
     }
-  }, [id, profile, handleProductAction])
+  }, [id, profile, handleProductAction, genderExperience])
 
   return h('div', { ref })
 }
@@ -270,6 +274,7 @@ function App() {
   const uiConfigStore = useMemo(() => createUIConfigStore(), [])
   const themeController = useMemo(() => createThemeController(), [])
   const [authSession, setAuthSession] = useState(() => userStore.getSession())
+  const genderExperience = getGenderExperience(authSession?.gender).audience
   const initialProfile = useMemo(() => getInitialCustomerProfile(), [])
   const [profile, setProfile] = useState(initialProfile)
   const [notice, setNotice] = useState({ message: '', error: false })
@@ -306,7 +311,7 @@ function App() {
       const product =
         typeof productOrId === 'object'
           ? productOrId
-          : await fetchProduct(productOrId)
+          : await fetchProduct(productOrId, genderExperience)
       if (action === 'add') {
         store.addToCart(product)
         notify(`${product.name} added to cart.`)
@@ -330,11 +335,15 @@ function App() {
       notify(error.message, true)
       return false
     }
-  }, [store, notify])
+  }, [store, notify, genderExperience])
 
   useEffect(() => {
     themeController.apply(profile)
   }, [profile, themeController])
+
+  useEffect(() => {
+    store.setAccount(authSession?.email || null)
+  }, [store, authSession?.email])
 
   useEffect(() => {
     const config = uiConfigStore.getConfig()
@@ -356,6 +365,7 @@ function App() {
     updateProfile,
     learnProfile,
     handleProductAction,
+    genderExperience,
   }
 
   return h(
@@ -368,7 +378,7 @@ function App() {
       learnProfile,
       uiConfigStore,
       themeController,
-      womenEligible: Boolean(authSession?.womenExperienceEligible),
+      genderExperience,
     }),
     notice.message
       ? h('div', {
@@ -397,19 +407,22 @@ function App() {
           path: '/women',
           element: h(WomenRoute, {
             handleProductAction,
-            eligible: Boolean(authSession?.womenExperienceEligible),
+            genderExperience,
+            eligible: authSession?.gender === 'female',
           }),
         }),
         h(Route, {
           path: '/products',
           element: h(ProductsRoute, {
             handleProductAction,
+            genderExperience,
           }),
         }),
         h(Route, {
           path: '/search',
           element: h(ProductsRoute, {
             handleProductAction,
+            genderExperience,
           }),
         }),
         h(Route, {
@@ -417,6 +430,7 @@ function App() {
           element: h(ProductsRoute, {
             pageMode: 'quick-categories',
             handleProductAction,
+            genderExperience,
           }),
         }),
         h(Route, {
@@ -424,6 +438,7 @@ function App() {
           element: h(ProductsRoute, {
             pageMode: 'quick-categories',
             handleProductAction,
+            genderExperience,
           }),
         }),
         h(Route, {
@@ -431,6 +446,7 @@ function App() {
           element: h(ProductsRoute, {
             pageMode: 'trending-products',
             handleProductAction,
+            genderExperience,
           }),
         }),
         h(Route, {
@@ -445,6 +461,7 @@ function App() {
           element: h(ProductDetailsRoute, {
             profile,
             handleProductAction,
+            genderExperience,
           }),
         }),
         h(Route, {

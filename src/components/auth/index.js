@@ -90,7 +90,7 @@ export function AuthExperience({
             h('select', { name: 'gender' }, h('option', { value: '' }, 'Select'),
               h('option', { value: 'female' }, 'Female'),
               h('option', { value: 'male' }, 'Male'),
-              h('option', { value: 'other' }, 'Other')),
+              h('option', { value: 'neutral' }, 'Prefer not to say')),
             errors.gender ? h('small', { className: 'form-error' }, errors.gender) : null) : null,
           signup ? field('age', 'Age', 'number', { min: 1 }) : null,
           field('password', 'Password', 'password', {

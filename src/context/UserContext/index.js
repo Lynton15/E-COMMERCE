@@ -12,9 +12,12 @@ const DEFAULT_USER = {
   address: '1663, 1st link Rd, T.Nagar, Ram Nagar South, Madipakkam, Chennai, Tamil Nadu 600091',
   city: 'chennai',
   postalCode: '600091',
+  gender: 'neutral',
 }
 
 export function createUserStore() {
+  const users = readStorage(STORAGE_KEYS.authUsers, [])
+  let session = readStorage(STORAGE_KEYS.authSession, null)
   const savedUser = readStorage(STORAGE_KEYS.user, {})
   const savedValues =
     savedUser && typeof savedUser === 'object' && !Array.isArray(savedUser)
@@ -22,8 +25,12 @@ export function createUserStore() {
           Object.entries(savedUser).filter(([, value]) => value),
         )
       : {}
-  let state = { ...DEFAULT_USER, ...savedValues }
-  let session = readStorage(STORAGE_KEYS.authSession, null)
+  const sessionAccount = session?.email
+    ? users.find((item) => item.email.toLowerCase() === session.email.toLowerCase())
+    : null
+  let state = sessionAccount
+    ? { ...DEFAULT_USER, ...sessionAccount }
+    : { ...DEFAULT_USER, ...savedValues }
   const listeners = new Set()
 
   const notify = () => {
@@ -50,15 +57,14 @@ export function createUserStore() {
         ...user,
         email,
         age,
-        womenExperienceEligible:
-          String(user.gender || '').toLowerCase() === 'female' &&
-          age >= 18 &&
-          age <= 25,
+        gender: ['female', 'male', 'neutral'].includes(String(user.gender).toLowerCase())
+          ? String(user.gender).toLowerCase()
+          : 'neutral',
       }
       users.push(account)
       writeStorage(STORAGE_KEYS.authUsers, users)
       state = { ...DEFAULT_USER, ...account }
-      session = { email, womenExperienceEligible: account.womenExperienceEligible }
+      session = { email, gender: account.gender }
       writeStorage(STORAGE_KEYS.authSession, session)
       notify()
       return state
@@ -75,7 +81,9 @@ export function createUserStore() {
       state = { ...DEFAULT_USER, ...account }
       session = {
         email: normalizedEmail,
-        womenExperienceEligible: Boolean(account.womenExperienceEligible),
+        gender: ['female', 'male', 'neutral'].includes(String(account.gender).toLowerCase())
+          ? String(account.gender).toLowerCase()
+          : 'neutral',
       }
       writeStorage(STORAGE_KEYS.authSession, session)
       notify()
