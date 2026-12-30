@@ -10,6 +10,11 @@ const readArray = (key) => {
   return Array.isArray(value) ? value : []
 }
 
+const readArrayOrNull = (key) => {
+  const value = readStorage(key, null)
+  return Array.isArray(value) ? value : null
+}
+
 const createInitialState = () => ({
   cart: readArray(STORAGE_KEYS.cart),
   wishlist: readArray(STORAGE_KEYS.wishlist),
@@ -42,8 +47,28 @@ export function createCommerceStore() {
 
   return {
     setAccount(email) {
-      activeAccount = email ? String(email).trim().toLowerCase() : null
+      activeAccount = email ? String(email).trim().toLowerCase() : 'guest'
       const suffix = activeAccount ? `:${activeAccount}` : ''
+      const guestKeys = [
+        `${STORAGE_KEYS.cart}${suffix}`,
+        `${STORAGE_KEYS.wishlist}${suffix}`,
+        `${STORAGE_KEYS.orders}${suffix}`,
+        `${STORAGE_KEYS.savedForLater}${suffix}`,
+      ]
+      const globalKeys = [
+        STORAGE_KEYS.cart,
+        STORAGE_KEYS.wishlist,
+        STORAGE_KEYS.orders,
+        STORAGE_KEYS.savedForLater,
+      ]
+      if (activeAccount === 'guest') {
+        guestKeys.forEach((guestKey, index) => {
+          if (readArrayOrNull(guestKey) === null) {
+            const globalValue = readArrayOrNull(globalKeys[index])
+            if (globalValue !== null) writeStorage(guestKey, globalValue)
+          }
+        })
+      }
       state = {
         cart: readArray(`${STORAGE_KEYS.cart}${suffix}`),
         wishlist: readArray(`${STORAGE_KEYS.wishlist}${suffix}`),

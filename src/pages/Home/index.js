@@ -30,29 +30,35 @@ const getSectionProducts = (sectionId, genderExperience) => {
     product.audience === 'unisex' ||
     product.audience === genderConfig.audience,
   )
-  const priorityCategories = genderConfig.recommendedCategories
-  const prioritized = audienceProducts
-    .filter((product) => priorityCategories.includes(product.category))
-    .slice(0, 3)
-  if (prioritized.length >= 3) return prioritized
-  return audienceProducts.slice(0, 3)
-  const productSets = {
-    'continue-shopping': [PRODUCTS[1], PRODUCTS[3], PRODUCTS[6]],
-    'recommended-products': [PRODUCTS[0], PRODUCTS[2], PRODUCTS[4]],
-    'trending-products': [PRODUCTS[5], PRODUCTS[0], PRODUCTS[9]],
-    'flash-sale': [PRODUCTS[11], PRODUCTS[8], PRODUCTS[1]],
-    'wishlist-offers': [PRODUCTS[9], PRODUCTS[5], PRODUCTS[3]],
-    'recently-viewed': [PRODUCTS[6], PRODUCTS[2], PRODUCTS[10]],
-    'new-arrivals': [PRODUCTS[7], PRODUCTS[10], PRODUCTS[8]],
-    'favorite-brands': [PRODUCTS[10], PRODUCTS[4], PRODUCTS[7]],
-    'personalized-collection': [PRODUCTS[4], PRODUCTS[6], PRODUCTS[9]],
-    'frequently-bought-together': [PRODUCTS[3], PRODUCTS[0], PRODUCTS[6]],
-    'seasonal-collection': [PRODUCTS[5], PRODUCTS[8], PRODUCTS[1]],
+  const recommended = audienceProducts.filter((product) =>
+    genderConfig.recommendedCategories.includes(product.category),
+  )
+  const discountProducts = audienceProducts
+    .filter((product) => product.previousPrice > product.price)
+    .sort((left, right) =>
+      (right.previousPrice - right.price) / right.previousPrice -
+      (left.previousPrice - left.price) / left.previousPrice,
+    )
+  const trending = audienceProducts
+    .slice()
+    .sort((left, right) => (right.rating || 0) - (left.rating || 0))
+  const newArrivals = audienceProducts.slice().reverse()
+
+  const sectionProducts = {
+    'continue-shopping': recommended,
+    'recommended-products': recommended,
+    'trending-products': trending,
+    'flash-sale': discountProducts,
+    'wishlist-offers': recommended,
+    'recently-viewed': audienceProducts.slice(3, 6),
+    'new-arrivals': newArrivals,
+    'favorite-brands': audienceProducts,
+    'personalized-collection': recommended,
+    'frequently-bought-together': recommended,
+    'seasonal-collection': discountProducts,
   }
-  return productSets[sectionId]?.filter((product) =>
-    product?.audience === 'unisex' ||
-    product?.audience === genderConfig.audience,
-  ) || audienceProducts.slice(0, 3)
+  const selected = sectionProducts[sectionId] || recommended
+  return selected.length ? selected.slice(0, 3) : audienceProducts.slice(0, 3)
 }
 
 const renderQuickCategories = (profile, genderExperience) => `

@@ -454,6 +454,7 @@ function App() {
           element: h(ProductsRoute, {
             pageMode: 'new-arrivals',
             handleProductAction,
+            genderExperience,
           }),
         }),
         h(Route, {

@@ -2,7 +2,7 @@ import { renderCategoryGrid } from '../../components/category/index.js'
 import { renderLoadingState, renderPageHeader } from '../../components/common/index.js'
 import { setupFilters } from '../../components/filters/index.js'
 import { renderProductCard } from '../../components/product/index.js'
-import { CATEGORIES } from '../../data/categories/index.js'
+import { getGenderExperience } from '../../config/genderExperience/index.js'
 import { fetchProducts } from '../../utils/index.js'
 
 const renderProducts = (products) => `
@@ -17,12 +17,10 @@ const DISCOVERY_PAGES = Object.freeze({
   'trending-products': {
     title: 'Trending products',
     description: 'Popular picks customers are discovering right now.',
-    productIds: [6, 1, 10],
   },
   'new-arrivals': {
     title: 'New arrivals',
     description: 'Fresh products added to the storefront.',
-    productIds: [8, 11, 9],
   },
   'quick-categories': {
     title: 'Shop by category',
@@ -44,6 +42,7 @@ export async function setupProductsPage(
   } = {},
 ) {
   const discoveryPage = DISCOVERY_PAGES[pageMode]
+  const activeCategories = getGenderExperience(genderExperience).categories
   container.innerHTML = `
     ${renderPageHeader(
       discoveryPage?.title || 'Shop products',
@@ -52,7 +51,7 @@ export async function setupProductsPage(
     )}
     ${
       pageMode === 'quick-categories'
-        ? `<section class="discovery-categories">${renderCategoryGrid(CATEGORIES)}</section>`
+        ? `<section class="discovery-categories">${renderCategoryGrid(activeCategories)}</section>`
         : ''
     }
     <div class="products-layout">
@@ -62,7 +61,7 @@ export async function setupProductsPage(
   `
 
   setupFilters(container.querySelector('[data-product-filters]'), {
-    categories: CATEGORIES,
+    categories: activeCategories,
     query,
     category,
     filters,
@@ -90,11 +89,13 @@ export async function setupProductsPage(
       audience: genderExperience,
     })
     if (!isActive()) return
-    const products = discoveryPage?.productIds
-      ? availableProducts.filter((product) =>
-          discoveryPage.productIds.includes(Number(product.id)),
-        )
-      : availableProducts
+    const products = pageMode === 'trending-products'
+      ? availableProducts
+          .slice()
+          .sort((left, right) => (right.rating || 0) - (left.rating || 0))
+      : pageMode === 'new-arrivals'
+        ? availableProducts.slice().reverse()
+        : availableProducts
     const results = container.querySelector('[data-product-results]')
     results.innerHTML = products.length
       ? renderProducts(products)

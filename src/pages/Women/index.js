@@ -19,7 +19,7 @@ export function setupWomenPage(container, { onAddToCart, onWishlist, isActive = 
       <div class="product-grid">${womenProducts.slice(0, 4).map((product) => renderProductCard(product, 'premium')).join('')}</div>
     </section>
     <section class="women-section women-beauty"><div class="section-heading"><h2>Beauty and makeup</h2><p>Everyday essentials with polished finishes.</p></div>
-      <div class="product-grid">${womenProducts.filter((product) => ['Makeup','Skincare','Beauty Accessories'].includes(product.category)).map((product) => renderProductCard(product, 'recommended')).join('')}</div>
+      <div class="product-grid">${womenProducts.filter((product) => ['Makeup','Skincare','Beauty and Personal Care'].includes(product.category)).map((product) => renderProductCard(product, 'recommended')).join('')}</div>
     </section>
     <section class="women-section"><div class="section-heading"><h2>Trending now</h2></div>
       <div class="product-grid">${womenProducts.slice(4, 8).map((product) => renderProductCard(product, 'recommended')).join('')}</div>
