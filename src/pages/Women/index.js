@@ -1,9 +1,13 @@
 import { renderProductCard } from '../../components/product/index.js'
 import { PRODUCTS } from '../../data/products/index.js'
+import { getGenderExperience } from '../../config/genderExperience/index.js'
 import { escapeHtml } from '../../utils/index.js'
 
 const womenProducts = PRODUCTS.filter((product) => product.audience === 'female')
-const categories = ["Women's Fashion",'Dresses','Tops and Shirts','Jeans and Bottoms','Skirts','Ethnic Wear','Footwear','Handbags','Makeup','Skincare','Beauty and Personal Care','Jewellery and Accessories','Activewear']
+const categories = getGenderExperience('female').categories
+const accessoryCategory = categories.find(
+  (category) => category === 'Jewellery and Accessories',
+)
 
 export function setupWomenPage(container, { onAddToCart, onWishlist, isActive = () => true } = {}) {
   container.innerHTML = `
@@ -27,7 +31,7 @@ export function setupWomenPage(container, { onAddToCart, onWishlist, isActive = 
     <section class="women-section"><div class="section-heading"><h2>New arrivals</h2></div>
       <div class="product-grid">${womenProducts.slice(8).map((product) => renderProductCard(product, 'default')).join('')}</div>
     </section>
-    <section class="women-promo"><h2>Complete the look</h2><p>Discover accessories, bags and beauty picks alongside your favourite fashion.</p><a class="secondary-button" href="#products?category=Fashion Accessories">Explore accessories</a></section>
+    <section class="women-promo"><h2>Complete the look</h2><p>Discover accessories, bags and beauty picks alongside your favourite fashion.</p><a class="secondary-button" href="#products?category=${encodeURIComponent(accessoryCategory)}">Explore accessories</a></section>
   `
   container.onclick = async (event) => {
     const card = event.target.closest('[data-product-id]')

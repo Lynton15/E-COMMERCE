@@ -22,6 +22,10 @@ export function AuthExperience({
     return () => delete document.body.dataset.authPage
   }, [])
 
+  useEffect(() => {
+    setMode(initialMode)
+  }, [initialMode])
+
   const submit = async (event) => {
     event.preventDefault()
     const values = Object.fromEntries(new FormData(event.currentTarget))
