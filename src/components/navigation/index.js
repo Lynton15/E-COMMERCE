@@ -168,6 +168,8 @@ export function setupDynamicNavigation(
   onProfileChange,
   onBehavior,
   initialShortcuts = '',
+  themeController,
+  womenEligible = false,
 ) {
   if (!(container instanceof HTMLElement)) {
     throw new TypeError('A navigation container element is required')
@@ -197,12 +199,23 @@ export function setupDynamicNavigation(
       <ul id="customer-navigation-menu" class="dynamic-navigation__menu"></ul>
     </nav>
     <nav class="mobile-bottom-navigation" aria-label="Mobile customer navigation"></nav>
+    <button class="theme-toggle" type="button" aria-label="Switch light or dark theme" data-theme-toggle>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/></svg>
+    </button>
   `
 
   const menu = container.querySelector('.dynamic-navigation__menu')
   const toggle = container.querySelector('.dynamic-navigation__toggle')
   const switcher = container.querySelector('#experience-profile-select')
   const bottomNavigation = container.querySelector('.mobile-bottom-navigation')
+  const themeToggle = container.querySelector('[data-theme-toggle]')
+  themeToggle.addEventListener('click', (event) => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    themeController?.toggleGlobalTheme({
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+    })
+  })
   menu.innerHTML = Array.from(
     { length: 6 },
     () => '<li><span class="skeleton skeleton--nav"></span></li>',
@@ -259,6 +272,14 @@ export function setupDynamicNavigation(
         return listItem
       }),
     )
+    if (womenEligible) {
+      const item = document.createElement('li')
+      const link = document.createElement('a')
+      link.href = '#women'
+      link.innerHTML = `${renderIcon('wishlist')}<span>Women</span>`
+      item.append(link)
+      menu.append(item)
+    }
     bottomNavigation.replaceChildren(
       ...orderedNavigation.slice(0, 5).map((item) => {
         const link = document.createElement('a')
@@ -267,6 +288,12 @@ export function setupDynamicNavigation(
         return link
       }),
     )
+    if (womenEligible) {
+      const link = document.createElement('a')
+      link.href = '#women'
+      link.innerHTML = `${renderIcon('wishlist')}<span>Women</span>`
+      bottomNavigation.append(link)
+    }
   }
 
   menu.addEventListener('click', (event) => {

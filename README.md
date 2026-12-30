@@ -66,6 +66,32 @@ Preview the production build:
 npm run preview
 ```
 
+## New light/dark and personalised experience enhancements
+
+The application now includes a global light/dark theme switcher in the second navbar and a fixed bottom-left switcher on the shared authentication page. Both switches use the same central `createThemeController` state. Light mode uses the existing minimal palette; dark mode uses the existing charcoal palette. The selected mode is saved in `localStorage` under `e-commerce-theme` and restored on refresh.
+
+Theme changes use the View Transition API when available, with a circular clip-path reveal from the exact clicked button position. The reveal covers the viewport and respects `prefers-reduced-motion`. Browsers without View Transition API receive a short opacity transition fallback.
+
+Login and signup share one React authentication component at `src/components/auth/index.js`. `/login` opens the shared authentication page with Login displayed first; `/register` opens the same shared page with Signup initially displayed. Clicking Sign up or Sign in switches forms in place with a polished CSS transition and no route navigation or browser refresh. Both forms use the exact same centered card dimensions and positioning. Signup validates required fields, email, phone, positive age, password length, password confirmation, and duplicate email. Forgot password is explicitly a frontend demonstration.
+
+Authentication is frontend-only mock authentication. Users and sessions are stored in `localStorage` (`e-commerce-auth-users` and `e-commerce-auth-session`). This is demo persistence, not production security. Registration stores profile fields and `womenExperienceEligible`. Login restores the saved account and session; logout removes the session and resets the active profile user.
+
+Automatic Women-specific eligibility is assigned during registration only when gender is female and age is 18 through 25 inclusive. The eligibility is stored with the registered account and preserved on login. It is independent from the existing Demo experience dropdown. Women is not added to that dropdown, and changing dropdown experiences does not overwrite eligibility.
+
+Eligible users receive a Women link in the customer navigation and can open `/women`. The dedicated storefront includes fashion hero content, category navigation, featured collections, trending products, new arrivals, beauty/makeup, recommended products, and promotions. It is an additional experience; eligible users still have access to Home, Shop, Categories, Wishlist, Cart, Profile, and every existing demo experience.
+
+The Women products are added to the existing `PRODUCTS` array and existing product pipeline. They therefore use the existing search, category filters, sorting, product details, cart, wishlist, recommendations, and mock API fallback. Additional categories include Dresses, Tops, Jeans, Skirts, Ethnic Wear, Footwear, Handbags, Makeup, Skincare, Beauty Accessories, and Fashion Accessories.
+
+Project architecture additions:
+
+- `src/components/auth/index.js` — shared centered Login/Signup authentication component.
+- `src/components/auth/validation.js` — shared login/signup validation helpers.
+- `src/pages/Women/index.js` — dedicated Women storefront setup.
+- `src/context/UserContext/index.js` — mock registration/login/logout/session persistence.
+- `src/context/ThemeContext/index.js` — global light/dark switch and ripple transition.
+- `src/data/products/index.js` — Women products in the existing product array.
+- `src/data/categories/index.js` — additional Women categories.
+
 ## Available scripts
 
 | Script | Purpose |

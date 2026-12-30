@@ -231,8 +231,31 @@ img {
   gap: 18px;
   min-height: 48px;
   padding: 7px clamp(16px, 3vw, 40px);
+  padding-right: 72px;
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface);
+}
+
+.theme-toggle {
+  position: absolute;
+  right: clamp(16px, 3vw, 40px);
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.theme-toggle svg,
+.auth-theme-toggle svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
 }
 
 .dynamic-navigation__toggle {
@@ -1144,6 +1167,201 @@ img {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-surface);
+}
+
+body[data-auth-page] #store-header,
+body[data-auth-page] #dynamic-navigation,
+body[data-auth-page] #store-notice,
+body[data-auth-page] .store-footer {
+  display: none;
+}
+
+body[data-auth-page] #page-content {
+  min-height: 100vh;
+  overflow: visible;
+}
+
+.auth-page {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 20px;
+  background:
+    linear-gradient(color-mix(in srgb, var(--color-cta) 5%, transparent), transparent 38%),
+    var(--color-background);
+}
+
+.auth-card {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  width: min(520px, calc(100vw - 40px));
+  height: min(720px, calc(100vh - 40px));
+  padding: 30px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: calc(var(--radius) + 6px);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+}
+
+.auth-card__brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--color-primary);
+  font-size: 18px;
+  font-weight: 760;
+}
+
+.auth-card__brand small {
+  color: var(--color-cta);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.auth-card__header {
+  padding: 24px 0 18px;
+}
+
+.auth-card__header h1 {
+  margin: 0;
+  font-size: clamp(30px, 5vw, 42px);
+  letter-spacing: -0.04em;
+}
+
+.auth-card__header > p:last-child {
+  margin: 8px 0 0;
+  color: color-mix(in srgb, var(--color-text) 72%, transparent);
+}
+
+.auth-card__content {
+  min-height: 0;
+  overflow-y: auto;
+  animation: auth-form-enter 320ms ease-out;
+}
+
+.auth-card .auth-form {
+  display: grid;
+  gap: 14px;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.auth-card .auth-form input,
+.auth-card .auth-form select {
+  width: 100%;
+  min-height: 43px;
+  padding: 9px 11px;
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.auth-card .primary-button {
+  width: 100%;
+  margin-top: 4px;
+}
+
+@keyframes auth-form-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 600px) {
+  .auth-page {
+    padding: 12px;
+  }
+
+  .auth-card {
+    width: calc(100vw - 24px);
+    height: calc(100vh - 24px);
+    padding: 22px;
+  }
+
+  .auth-card__header {
+    padding-top: 18px;
+  }
+}
+
+.auth-theme-toggle {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+}
+
+.auth-link {
+  padding: 0;
+  border: 0;
+  color: var(--color-cta);
+  background: transparent;
+  font-weight: 700;
+}
+
+.auth-switch {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 8px 0 0;
+}
+
+.form-error {
+  color: #b42318;
+}
+
+.women-hero,
+.women-section,
+.women-promo {
+  padding: clamp(24px, 5vw, 72px);
+}
+
+.women-hero {
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+.women-hero h1 {
+  max-width: 760px;
+  margin: 8px 0 16px;
+  font-size: clamp(36px, 6vw, 72px);
+  line-height: 1.02;
+}
+
+.women-categories {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.women-categories a {
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  text-align: center;
+  text-decoration: none;
+}
+
+.women-beauty,
+.women-promo {
+  background: color-mix(in srgb, var(--color-cta) 7%, var(--color-surface));
 }
 
 .coupon-box {

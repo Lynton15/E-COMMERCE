@@ -36,6 +36,8 @@ import { setupWishlistPage } from './pages/Wishlist/index.js'
 import { setupOrdersPage } from './pages/Orders/index.js'
 import { setupProfilePage } from './pages/Profile/index.js'
 import { setupCustomizePage } from './pages/Customize/index.js'
+import { setupWomenPage } from './pages/Women/index.js'
+import { AuthExperience } from './components/auth/index.js'
 import { fetchProduct } from './utils/index.js'
 
 const h = React.createElement
@@ -70,7 +72,7 @@ function Header({ store, onSearch }) {
   return h('div', { id: 'store-header', ref })
 }
 
-function Navigation({ profile, updateProfile, learnProfile, uiConfigStore }) {
+function Navigation({ profile, updateProfile, learnProfile, uiConfigStore, themeController, womenEligible }) {
   const ref = useRef(null)
   const apiRef = useRef(null)
 
@@ -81,11 +83,13 @@ function Navigation({ profile, updateProfile, learnProfile, uiConfigStore }) {
       updateProfile,
       learnProfile,
       uiConfigStore.getConfig().navigationShortcuts,
+      themeController,
+      womenEligible,
     )
     return uiConfigStore.subscribe((config) =>
       apiRef.current?.setShortcuts(config.navigationShortcuts),
     )
-  }, [updateProfile, learnProfile, uiConfigStore])
+  }, [updateProfile, learnProfile, uiConfigStore, themeController, womenEligible])
 
   useEffect(() => {
     apiRef.current?.setProfile(profile)
@@ -124,6 +128,25 @@ function HomeRoute({ profile, learnProfile, handleProductAction }) {
   }, [section, profile])
 
   return h('div', { id: 'home-page', ref })
+}
+
+function WomenRoute({ handleProductAction, eligible }) {
+  const ref = useRef(null)
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (!eligible) {
+      navigate('/home', { replace: true })
+      return
+    }
+    let active = true
+    setupWomenPage(ref.current, {
+      onAddToCart: (id) => handleProductAction('add', id),
+      onWishlist: (id) => handleProductAction('wishlist', id),
+      isActive: () => active,
+    })
+    return () => { active = false }
+  }, [eligible, handleProductAction, navigate])
+  return h('div', { ref })
 }
 
 function ProductsRoute({ pageMode, handleProductAction }) {
@@ -174,7 +197,7 @@ function ProductDetailsRoute({ profile, handleProductAction }) {
   return h('div', { ref })
 }
 
-function StorePageRoute({ store, userStore, uiConfigStore, themeController, profile, updateProfile, notify }) {
+function StorePageRoute({ store, userStore, uiConfigStore, themeController, profile, updateProfile, notify, onAuthChange }) {
   const ref = useRef(null)
   const location = useLocation()
   const navigate = useNavigate()
@@ -200,6 +223,11 @@ function StorePageRoute({ store, userStore, uiConfigStore, themeController, prof
         userStore,
         profile,
         onUpdate: () => notify('Account details saved.'),
+        onLogout: () => {
+          userStore.logout()
+          onAuthChange?.(null)
+          navigate('/login')
+        },
       })
     }
     if (route === 'customize') {
@@ -215,54 +243,6 @@ function StorePageRoute({ store, userStore, uiConfigStore, themeController, prof
   return h('div', { ref })
 }
 
-function AuthRoute({ mode, userStore, notify }) {
-  const navigate = useNavigate()
-  const [error, setError] = useState('')
-
-  const submit = async (event) => {
-    event.preventDefault()
-    try {
-      const user = Object.fromEntries(new FormData(event.currentTarget))
-      await userStore.updateUser(user)
-      notify(mode === 'register' ? 'Account created.' : 'Signed in.')
-      navigate('/profile')
-    } catch (requestError) {
-      setError(requestError.message)
-    }
-  }
-
-  return h(
-    'section',
-    { className: 'auth-page' },
-    h('div', { className: 'page-header' },
-      h('p', { className: 'page-header__eyebrow' }, 'E-Commerce'),
-      h('h1', null, mode === 'register' ? 'Create account' : 'Sign in'),
-      h('p', null, mode === 'register'
-        ? 'Create a local demo account for a personalized experience.'
-        : 'Sign in to access your saved account details.')
-    ),
-    h('form', { className: 'auth-form', onSubmit: submit },
-      mode === 'register'
-        ? h('label', null,
-          h('span', null, 'Name'),
-          h('input', { name: 'name', required: true })
-        )
-        : null,
-      h('label', null,
-        h('span', null, 'Email'),
-        h('input', { name: 'email', type: 'email', required: true })
-      ),
-      h('label', null,
-        h('span', null, 'Password'),
-        h('input', { name: 'password', type: 'password', minLength: 6, required: true })
-      ),
-      error ? h('p', { role: 'alert', className: 'form-status' }, error) : null,
-      h('button', { className: 'primary-button', type: 'submit' },
-        mode === 'register' ? 'Create account' : 'Sign in')
-    )
-  )
-}
-
 function OrderSuccessRoute() {
   const { id } = useParams()
   return h(
@@ -274,11 +254,22 @@ function OrderSuccessRoute() {
   )
 }
 
+function AuthRoute({ initialMode, userStore, notify, onAuthChange, themeController }) {
+  return h(AuthExperience, {
+    initialMode,
+    userStore,
+    notify,
+    onAuthChange,
+    themeController,
+  })
+}
+
 function App() {
   const store = useMemo(() => createCommerceStore(), [])
   const userStore = useMemo(() => createUserStore(), [])
   const uiConfigStore = useMemo(() => createUIConfigStore(), [])
   const themeController = useMemo(() => createThemeController(), [])
+  const [authSession, setAuthSession] = useState(() => userStore.getSession())
   const initialProfile = useMemo(() => getInitialCustomerProfile(), [])
   const [profile, setProfile] = useState(initialProfile)
   const [notice, setNotice] = useState({ message: '', error: false })
@@ -376,6 +367,8 @@ function App() {
       updateProfile,
       learnProfile,
       uiConfigStore,
+      themeController,
+      womenEligible: Boolean(authSession?.womenExperienceEligible),
     }),
     notice.message
       ? h('div', {
@@ -399,6 +392,13 @@ function App() {
         h(Route, {
           path: '/home',
           element: h(HomeRoute, commonProps),
+        }),
+        h(Route, {
+          path: '/women',
+          element: h(WomenRoute, {
+            handleProductAction,
+            eligible: Boolean(authSession?.womenExperienceEligible),
+          }),
         }),
         h(Route, {
           path: '/products',
@@ -505,6 +505,7 @@ function App() {
             profile,
             updateProfile,
             notify,
+            onAuthChange: setAuthSession,
           }),
         }),
         h(Route, {
@@ -522,17 +523,21 @@ function App() {
         h(Route, {
           path: '/login',
           element: h(AuthRoute, {
-            mode: 'login',
+            initialMode: 'login',
             userStore,
             notify,
+            onAuthChange: setAuthSession,
+            themeController,
           }),
         }),
         h(Route, {
           path: '/register',
           element: h(AuthRoute, {
-            mode: 'register',
+            initialMode: 'signup',
             userStore,
             notify,
+            onAuthChange: setAuthSession,
+            themeController,
           }),
         }),
         h(Route, {

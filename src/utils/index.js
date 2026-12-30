@@ -8,6 +8,8 @@ export const STORAGE_KEYS = Object.freeze({
   savedForLater: 'e-commerce-saved-for-later',
   recentSearches: 'e-commerce-recent-searches',
   user: 'e-commerce-user',
+  authUsers: 'e-commerce-auth-users',
+  authSession: 'e-commerce-auth-session',
   uiConfig: 'e-commerce-ui-config',
 })
 

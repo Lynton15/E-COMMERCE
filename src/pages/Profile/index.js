@@ -4,7 +4,7 @@ import { escapeHtml } from '../../utils/index.js'
 
 export function setupProfilePage(
   container,
-  { userStore, profile, onUpdate } = {},
+  { userStore, profile, onUpdate, onLogout } = {},
 ) {
   const user = userStore.getUser()
   const experience = getExperienceProfile(profile)
@@ -19,6 +19,7 @@ export function setupProfilePage(
         <p data-profile-address>${escapeHtml(user.address || 'Address not added')}</p>
         <p><strong>Shopping experience:</strong> ${escapeHtml(experience.label)}</p>
         <button class="secondary-button" type="button" data-profile-edit>Edit account details</button>
+        <button class="secondary-button" type="button" data-profile-logout>Log out</button>
       </section>
       <section class="profile-dashboard">
         <h2>Your dashboard</h2>
@@ -48,6 +49,7 @@ export function setupProfilePage(
   const form = container.querySelector('.profile-form')
   const editButton = container.querySelector('[data-profile-edit]')
   const cancelButton = container.querySelector('[data-profile-cancel]')
+  container.querySelector('[data-profile-logout]').addEventListener('click', () => onLogout?.())
 
   editButton.addEventListener('click', () => {
     form.hidden = false

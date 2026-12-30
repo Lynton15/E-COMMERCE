@@ -35,6 +35,46 @@ export function createThemeController(root = document.documentElement) {
       }
       return applyTheme(selectedTheme, root)
     },
+    toggleGlobalTheme(origin) {
+      const nextTheme = getThemeName(this.getTheme()) === 'dark'
+        ? 'minimal'
+        : 'dark'
+      const reducedMotion = window.matchMedia(
+        '(prefers-reduced-motion: reduce)',
+      ).matches
+      const update = () => this.setTheme(nextTheme)
+      if (!document.startViewTransition || reducedMotion) {
+        update()
+        if (!reducedMotion) {
+          root.animate(
+            [{ opacity: 0.88 }, { opacity: 1 }],
+            { duration: 260, easing: 'ease-out' },
+          )
+        }
+        return nextTheme
+      }
+      const x = origin?.x ?? window.innerWidth / 2
+      const y = origin?.y ?? window.innerHeight / 2
+      const radius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y),
+      )
+      const transition = document.startViewTransition(update)
+      transition.ready.then(() => {
+        root.animate(
+          [
+            { clipPath: `circle(0px at ${x}px ${y}px)` },
+            { clipPath: `circle(${radius}px at ${x}px ${y}px)` },
+          ],
+          {
+            duration: 650,
+            easing: 'cubic-bezier(.22,.75,.25,1)',
+            pseudoElement: '::view-transition-new(root)',
+          },
+        )
+      })
+      return nextTheme
+    },
     getTheme() {
       return getThemeName(
         selectedTheme || PROFILE_THEMES[currentProfile] || 'minimal',
